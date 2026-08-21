@@ -1,3 +1,10 @@
+# Usage
+
+你可以直接告诉dsh：```根据 https://github.com/dymwan/serenity-ai 为这台电脑进行配置```
+
+亲测Windows也可以直接迁移
+
+
 # Serenity AI
 
 DSH（DeepSeek Harness）Web GUI 插件包 —— 一个包集成三个界面组件，全部**实时跟随左侧选中的工作区**：
