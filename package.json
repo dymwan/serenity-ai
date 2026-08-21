@@ -1,0 +1,28 @@
+{
+  "name": "@dsh-local/serenity-ai",
+  "version": "1.0.0",
+  "description": "Serenity AI — a DSH (DeepSeek Harness) web GUI plugin: MemOS launcher button, workspace Files view (tree + preview), and Terminal view (xterm.js + node-pty), all rooted at the workspace selected on the left.",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./host": "./host.js",
+    "./client": "./client.js",
+    "./assets/*": "./assets/*",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web"
+    }
+  },
+  "dependencies": {
+    "node-pty": "1.2.0-beta.15",
+    "ws": "8.21.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}
