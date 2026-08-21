@@ -2,7 +2,6 @@ import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { basename, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { WebSocketServer } from "ws";
 
 // Serenity AI host half: workspace file browser routes + terminal PTY bridge
 // on the DSH web server, both path-fenced to the registered workspace roots
@@ -10,8 +9,6 @@ import { WebSocketServer } from "ws";
 
 const NAME = "serenity-host";
 const inject = ["webServer", "workspaceRegistry"];
-const require = createRequire(import.meta.url);
-const pty = require("node-pty");
 
 // ---- workspace file browser ------------------------------------------------
 const MAX_ENTRIES = 2000;
@@ -38,6 +35,13 @@ const MIME = {
 	".js": "text/javascript; charset=utf-8",
 	".css": "text/css; charset=utf-8"
 };
+
+function httpError(status, code, message) {
+	const error = new Error(message);
+	error.status = status;
+	error.code = code;
+	return error;
+}
 
 // ---- path fence -------------------------------------------------------------
 function isUnder(child, root) {
@@ -71,17 +75,17 @@ async function allowedRoots(ctx) {
 /** Resolve + realpath + fence a requested path against the workspace roots. */
 async function guardPath(ctx, rawPath) {
 	if (typeof rawPath !== "string" || rawPath.length === 0 || !rawPath.startsWith("/")) {
-		throw new Error("path must be an absolute host path");
+		throw httpError(400, "bad-path", "path must be an absolute host path");
 	}
 	let real;
 	try {
 		real = await realpathOf(rawPath);
 	} catch {
-		throw new Error("path does not exist");
+		throw httpError(404, "not-found", "path does not exist");
 	}
 	const roots = await allowedRoots(ctx);
 	if (!roots.some((root) => isUnder(real, root))) {
-		throw new Error("path is outside the workspace roots");
+		throw httpError(403, "outside-workspace", "path is outside the workspace roots");
 	}
 	return real;
 }
@@ -170,6 +174,13 @@ function sendJson(res, status, payload) {
 }
 
 function apply(ctx) {
+	// ws / node-pty resolve against the DSH install module graph (the profile
+	// node_modules chain anchored at ctx.baseUrl) — this repo may live outside it.
+	const anchor = typeof ctx.baseUrl === "string" && ctx.baseUrl !== "" ? ctx.baseUrl : process.cwd();
+	const require = createRequire(join(anchor, "anchor.js"));
+	const { WebSocketServer } = require("ws");
+	const pty = require("node-pty");
+
 	// ---- workspace file browser routes (list / content / raw) ----
 	ctx.effect(() => ctx.webServer.register({
 		kind: "prefix",
